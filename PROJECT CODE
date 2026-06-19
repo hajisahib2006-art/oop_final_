@@ -1,0 +1,257 @@
+import java.util.*;
+
+interface Transaction {
+    void deposit(double amount);
+    void withdraw(double amount);
+    void checkBalance();
+}
+
+abstract class Account implements Transaction {
+    private int accountNumber;
+    private String holderName;
+    private int pin;
+    private String cardNumber;
+    protected double balance;
+
+    public Account(int accNo, String name, int pin, double balance, String cardNo) {
+        this.accountNumber = accNo;
+        this.holderName = name;
+        this.pin = pin;
+        this.balance = balance;
+        this.cardNumber = cardNo;
+    }
+
+    public int getAccountNumber() {
+        return accountNumber;
+    }
+
+    public String getHolderName() {
+        return holderName;
+    }
+
+    public String getCardNumber() {
+        return cardNumber;
+    }
+
+    public boolean validatePin(int enteredPin) {
+        return this.pin == enteredPin;
+    }
+
+    public void changePin(int oldPin, int newPin) {
+        if (this.pin == oldPin) {
+            this.pin = newPin;
+            System.out.println("PIN changed successfully!");
+        } else {
+            System.out.println("Wrong old PIN!");
+        }
+    }
+
+    public abstract void accountType();
+}
+
+
+class SavingsAccount extends Account {
+
+    public SavingsAccount(int accNo, String name, int pin, double balance, String cardNo) {
+        super(accNo, name, pin, balance, cardNo);
+    }
+
+    public void deposit(double amount) {
+        if (amount > 0) {
+            balance += amount;
+            System.out.println("Deposited: " + amount);
+        }
+    }
+
+    public void withdraw(double amount) {
+        if (amount > 0 && amount <= balance) {
+            balance -= amount;
+            System.out.println("Withdrawn: " + amount);
+        } else {
+            System.out.println("Insufficient balance!");
+        }
+    }
+
+    public void checkBalance() {
+        System.out.println("Balance: " + balance);
+    }
+
+    public void accountType() {
+        System.out.println("Savings Account");
+    }
+}
+
+class CurrentAccount extends Account {
+
+    public CurrentAccount(int accNo, String name, int pin, double balance, String cardNo) {
+        super(accNo, name, pin, balance, cardNo);
+    }
+
+    public void deposit(double amount) {
+        balance += amount;
+        System.out.println("Deposited: " + amount);
+    }
+
+    public void withdraw(double amount) {
+        balance -= amount;
+        System.out.println("Withdrawn: " + amount);
+    }
+
+    public void checkBalance() {
+        System.out.println("Balance: " + balance);
+    }
+
+    public void accountType() {
+        System.out.println("Current Account");
+    }
+}
+
+
+class ATM {
+    private ArrayList<Account> accounts = new ArrayList<>();
+    private Random rand = new Random();
+
+    private String generateCardNumber() {
+        return "4000-" + (1000 + rand.nextInt(9000)) + "-" +
+               (1000 + rand.nextInt(9000)) + "-" +
+               (1000 + rand.nextInt(9000));
+    }
+
+    
+    public void createAccount(int accNo, String name, int pin, double balance, int type) {
+        String cardNo = generateCardNumber();
+
+        if (type == 1) {
+            accounts.add(new SavingsAccount(accNo, name, pin, balance, cardNo));
+        } else {
+            accounts.add(new CurrentAccount(accNo, name, pin, balance, cardNo));
+        }
+
+        System.out.println("\n Account Created Successfully!");
+        System.out.println("Your ATM Card Number: " + cardNo);
+    }
+
+    
+    public Account login(int accNo, int pin) {
+        for (Account acc : accounts) {
+            if (acc.getAccountNumber() == accNo && acc.validatePin(pin)) {
+                return acc;
+            }
+        }
+        return null;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+
+        Scanner sc = new Scanner(System.in);
+        ATM atm = new ATM();
+
+        while (true) {
+            System.out.println("\n===== ATM SYSTEM =====");
+            System.out.println("1. Create Account");
+            System.out.println("2. Login");
+            System.out.println("3. Exit");
+            System.out.print("Enter choice: ");
+
+            int mainChoice = sc.nextInt();
+
+            switch (mainChoice) {
+
+                case 1:
+                    System.out.print("Enter Account No: ");
+                    int accNo = sc.nextInt();
+                    sc.nextLine();
+
+                    System.out.print("Enter Name: ");
+                    String name = sc.nextLine();
+
+                    System.out.print("Set PIN: ");
+                    int pin = sc.nextInt();
+
+                    System.out.print("Enter Initial Balance: ");
+                    double balance = sc.nextDouble();
+
+                    System.out.println("1. Savings Account");
+                    System.out.println("2. Current Account");
+                    System.out.print("Choose type: ");
+                    int type = sc.nextInt();
+
+                    atm.createAccount(accNo, name, pin, balance, type);
+                    break;
+
+                case 2:
+                    System.out.print("Enter Account No: ");
+                    int lAcc = sc.nextInt();
+
+                    System.out.print("Enter PIN: ");
+                    int lPin = sc.nextInt();
+
+                    Account user = atm.login(lAcc, lPin);
+
+                    if (user == null) {
+                        System.out.println("Invalid login!");
+                        break;
+                    }
+
+                    System.out.println("\n Login Successful!");
+                    System.out.println("Welcome, " + user.getHolderName());
+                    user.accountType();
+                    System.out.println("Card Number: " + user.getCardNumber());
+
+                    while (true) {
+                        System.out.println("\n1. Deposit");
+                        System.out.println("2. Withdraw");
+                        System.out.println("3. Check Balance");
+                        System.out.println("4. Change PIN");
+                        System.out.println("5. Logout");
+                        System.out.print("Enter choice: ");
+
+                        int choice = sc.nextInt();
+
+                        switch (choice) {
+                            case 1:
+                                System.out.print("Enter amount: ");
+                                user.deposit(sc.nextDouble());
+                                break;
+
+                            case 2:
+                                System.out.print("Enter amount: ");
+                                user.withdraw(sc.nextDouble());
+                                break;
+
+                            case 3:
+                                user.checkBalance();
+                                break;
+
+                            case 4:
+                                System.out.print("Enter Old PIN: ");
+                                int oldPin = sc.nextInt();
+                                System.out.print("Enter New PIN: ");
+                                int newPin = sc.nextInt();
+                                user.changePin(oldPin, newPin);
+                                break;
+
+                            case 5:
+                                System.out.println("Logged out!");
+                                break;
+
+                            default:
+                                System.out.println("Invalid choice!");
+                        }
+
+                        if (choice == 5) break;
+                    }
+                    break;
+
+                case 3:
+                    System.out.println("Thank you!");
+                    System.exit(0);
+
+                default:
+                    System.out.println("Invalid choice!");
+            }
+        }
+    }
+}
